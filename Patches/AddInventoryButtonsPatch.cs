@@ -8,7 +8,7 @@ using EFT.InventoryLogic;
 using EFT.UI;
 using EFT.UI.DragAndDrop;
 using HarmonyLib;
-using SPT.Reflection.Patching;
+using SPTushonka.Reflection.Patching;
 
 namespace AutoDeposit;
 
@@ -29,8 +29,9 @@ public class AddInventoryButtonsPatch : ModulePatch
     }
 
     [PatchPostfix]
-    public static void Postfix(Dictionary<EquipmentSlot, SlotView> ____slotViews)
+    public static void Postfix(ContainersPanel __instance)
     {
+        var slotViews = __instance._slotViews;
         if (!AllowedScreens.Contains(ItemUiContext.Instance.ContextType) || InRaid())
         {
             return;
@@ -38,18 +39,18 @@ public class AddInventoryButtonsPatch : ModulePatch
 
         foreach (EquipmentSlot slot in Slots.Keys)
         {
-            if (!Slots[slot]() || !____slotViews.ContainsKey(slot))
+            if (!Slots[slot]() || !slotViews.ContainsKey(slot))
             {
                 continue;
             }
 
-            SlotView slotView = ____slotViews[slot];
+            SlotView slotView = slotViews[slot];
             AddAutoDepositButton(slotView);
 
             void OnChange(Item item)
             {
                 // Gotta wait because the slot gridview isn't set up yet
-                slotView.WaitForEndOfFrame(() => AddAutoDepositButton(slotView));
+                slotView.WaitForEndOfFrame(new Action(() => AddAutoDepositButton(slotView)));
             }
 
             slotView.AddDisposable(slotView.Slot.ReactiveContainedItem.Subscribe(OnChange));
@@ -60,13 +61,13 @@ public class AddInventoryButtonsPatch : ModulePatch
     {
         SearchableSlotView searchableSlotView = slotView as SearchableSlotView;
         SearchableItemView searchableItemView = searchableSlotView?._searchableItemView;
-        ContainedGridsView gridsView = searchableItemView?.R().ContainedGridsView;
+        ContainedGridsView gridsView = searchableItemView?._containedGridsView;
         if (gridsView == null)
         {
             return;
         }
 
-        CompoundItem container = searchableItemView.R().LootItem;
+        CompoundItem container = searchableItemView._item;
 
         AutoDepositPanel autoDepositPanel = (gridsView.transform.Find("AutoDeposit")?.GetComponent<AutoDepositPanel>()) ?? AutoDepositPanel.Create(gridsView.transform);
         autoDepositPanel.Show(container);

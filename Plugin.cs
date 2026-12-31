@@ -1,13 +1,13 @@
 ﻿using BepInEx;
+using BepInEx.Unity.IL2CPP;
 
 namespace AutoDeposit;
 
-[BepInPlugin("com.tyfon.autodeposit", PluginInfo.PLUGIN_NAME, PluginInfo.PLUGIN_VERSION)]
-public class Plugin : BaseUnityPlugin
+[BepInPlugin(PluginInfo.PLUGIN_GUID, PluginInfo.PLUGIN_NAME, PluginInfo.PLUGIN_VERSION)]
+public class Plugin : BasePlugin
 {
-    public void Awake()
+    public override void Load()
     {
-        R.Init();
         Settings.Init(Config);
 
         new AddInventoryButtonsPatch().Enable();
