@@ -1,4 +1,5 @@
-﻿using System.Collections.Generic;
+﻿using System;
+using System.Collections.Generic;
 using System.Linq;
 using Comfort.Common;
 using EFT;
@@ -7,6 +8,7 @@ using EFT.InventoryLogic;
 using EFT.UI;
 using EFT.UI.DragAndDrop;
 using EFT.UI.Ragfair;
+using SPTushonka.Reflection.Il2Cpp;
 using UnityEngine;
 using UnityEngine.UI;
 
@@ -18,11 +20,16 @@ public class AutoDepositPanel : MonoBehaviour
     private CompoundItem _container;
     private InventoryController _inventoryController;
 
+    public AutoDepositPanel(IntPtr pointer) : base(pointer)
+    {
+    }
+
     public void Awake()
     {
         var layoutElement = GetComponent<LayoutElement>();
         layoutElement.ignoreLayout = true;
         layoutElement.minWidth = -1f;
+        layoutElement.preferredWidth = -1f; // Otherwise this overrides the width of the icons
 
         var horizontalLayoutGroup = GetComponent<HorizontalLayoutGroup>();
         horizontalLayoutGroup.childAlignment = TextAnchor.MiddleRight;
@@ -33,8 +40,11 @@ public class AutoDepositPanel : MonoBehaviour
         var rectTransform = GetComponent<RectTransform>();
         rectTransform.anchorMin = Vector3.one;
         rectTransform.anchorMax = Vector3.one;
-        rectTransform.offsetMin = new Vector2(rectTransform.offsetMin.x - 10f, rectTransform.offsetMin.y);
         rectTransform.anchoredPosition = new Vector2(0, rectTransform.rect.height + 4f);
+
+        // Fit the background to the icons, since the layout overflows to the right if they don't fit
+        var contentSizeFitter = gameObject.AddComponent<ContentSizeFitter>();
+        contentSizeFitter.horizontalFit = ContentSizeFitter.FitMode.PreferredSize;
 
         _button = GetComponent<Button>();
         _button.onClick.AddListener(OnClick);
@@ -43,7 +53,7 @@ public class AutoDepositPanel : MonoBehaviour
     public void Show(CompoundItem container)
     {
         _container = container;
-        _inventoryController = ItemUiContext.Instance.R().InventoryController;
+        _inventoryController = ItemUiContext.Instance._inventoryController;
         gameObject.SetActive(true);
     }
 
@@ -94,7 +104,7 @@ public class AutoDepositPanel : MonoBehaviour
                 continue;
             }
 
-            var result = ItemManipulator.QuickFindAppropriatePlace(item, _inventoryController, targets, ItemManipulator.EMoveItemOrder.MoveToAnotherSide | ItemManipulator.EMoveItemOrder.IgnoreItemParent, true);
+            var result = ItemManipulator.QuickFindAppropriatePlace(item, _inventoryController, targets.ToIl2CppList(), ItemManipulator.EMoveItemOrder.MoveToAnotherSide | ItemManipulator.EMoveItemOrder.IgnoreItemParent, true);
             if (result.Failed || !_inventoryController.CanExecute(result.Value))
             {
                 string text = result.Error is InventoryError inventoryError ? inventoryError.GetLocalizedDescription() : result.Error.ToString();
@@ -134,7 +144,7 @@ public class AutoDepositPanel : MonoBehaviour
         iconTransform2.name = "BagIcon";
 
         Image arrowIcon = iconTransform.GetComponent<Image>();
-        arrowIcon.sprite = EFTHardSettings.Instance.StaticIcons.GetAttributeIcon(EItemAttributeId.EffectiveDist);
+        arrowIcon.sprite = EFTHardSettings.Instance.StaticIcons.GetAttributeIcon(EItemAttributeId.EffectiveDist.ToIl2CppEnum());
         arrowIcon.transform.Rotate(0f, 0f, -45f);
         arrowIcon.overrideSprite = null;
         arrowIcon.SetNativeSize();
